@@ -10,9 +10,8 @@ describe('packaged resource paths', () => {
   });
 
   test('does not point at the app.asar.unpacked dependency-tree location', () => {
-    expect(resolvePackagedCliMjsPath('/Applications/Open Knowledge.app/Contents/Resources')).not.toContain(
-      'app.asar.unpacked',
-    );
+    expect(
+      resolvePackagedCliMjsPath('/Applications/Open Knowledge.app/Contents/Resources'),
+    ).not.toContain('app.asar.unpacked');
   });
 });
-

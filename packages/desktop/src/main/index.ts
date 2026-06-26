@@ -179,6 +179,7 @@ import {
   recordFirstRunShareHandoff,
   recordOnboardingFlow,
 } from './onboarding-telemetry.ts';
+import { resolvePackagedCliMjsPath } from './packaged-resource-paths.ts';
 import { type EnsureCliOnPathResult, ensureCliOnPath } from './path-install.ts';
 import { installStdioBrokenPipeGuard } from './process-safety-net.ts';
 import {
@@ -195,7 +196,6 @@ import {
 import { removeGitFolder } from './remove-git-folder.ts';
 import { attachRendererConsoleCapture } from './renderer-console-capture.ts';
 import { resolveDetachedSpawnArgs } from './resolve-detached-spawn-args.ts';
-import { resolvePackagedCliMjsPath } from './packaged-resource-paths.ts';
 import { resolveShareTarget as resolveShareTargetMain } from './resolve-share-target.ts';
 import { startFirstRunHandshake } from './share-handoff.ts';
 import { handleShellOpenExternal } from './shell-allowlist.ts';
@@ -508,9 +508,7 @@ function ensureWindowManager() {
     : join(__dirname, '../renderer/index.html');
   const utilityEntryPath = join(__dirname, 'utility/server-entry.js');
 
-  const bundleCliMjsPath = app.isPackaged
-    ? resolvePackagedCliMjsPath(process.resourcesPath)
-    : null;
+  const bundleCliMjsPath = app.isPackaged ? resolvePackagedCliMjsPath(process.resourcesPath) : null;
 
   wm = new WindowManager({
     createWindow: (opts) => {
