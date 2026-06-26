@@ -195,6 +195,7 @@ import {
 import { removeGitFolder } from './remove-git-folder.ts';
 import { attachRendererConsoleCapture } from './renderer-console-capture.ts';
 import { resolveDetachedSpawnArgs } from './resolve-detached-spawn-args.ts';
+import { resolvePackagedCliMjsPath } from './packaged-resource-paths.ts';
 import { resolveShareTarget as resolveShareTargetMain } from './resolve-share-target.ts';
 import { startFirstRunHandshake } from './share-handoff.ts';
 import { handleShellOpenExternal } from './shell-allowlist.ts';
@@ -508,15 +509,7 @@ function ensureWindowManager() {
   const utilityEntryPath = join(__dirname, 'utility/server-entry.js');
 
   const bundleCliMjsPath = app.isPackaged
-    ? join(
-        process.resourcesPath,
-        'app.asar.unpacked',
-        'node_modules',
-        '@inkeep',
-        'open-knowledge',
-        'dist',
-        'cli.mjs',
-      )
+    ? resolvePackagedCliMjsPath(process.resourcesPath)
     : null;
 
   wm = new WindowManager({

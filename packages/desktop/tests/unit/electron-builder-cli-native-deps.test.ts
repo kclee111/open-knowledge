@@ -29,8 +29,16 @@ function readExtraResourceTargets(): string[] {
   try {
     const cfg = parse(readFileSync(builderYml, 'utf8')) as {
       extraResources?: Array<{ to?: string }>;
+      mac?: { extraResources?: Array<{ to?: string }> };
+      win?: { extraResources?: Array<{ to?: string }> };
     };
-    return (cfg.extraResources ?? []).map((r) => r.to ?? '').filter(Boolean);
+    return [
+      ...(cfg.extraResources ?? []),
+      ...(cfg.mac?.extraResources ?? []),
+      ...(cfg.win?.extraResources ?? []),
+    ]
+      .map((r) => r.to ?? '')
+      .filter(Boolean);
   } catch {
     return [];
   }
@@ -61,12 +69,22 @@ describe('bundled CLI can resolve tsdown neverBundle native addons', () => {
     });
   }
 
-  test("'@napi-rs/keyring' ships the wrapper AND an arm64 platform binary", () => {
+  test("'@napi-rs/keyring' ships the wrapper and packaged platform binaries", () => {
     expect(targets).toContain('cli/node_modules/@napi-rs/keyring');
-    const hasPlatform = targets.some((t) => t === 'cli/node_modules/@napi-rs/keyring-darwin-arm64');
+    const hasDarwinPlatform = targets.some(
+      (t) => t === 'cli/node_modules/@napi-rs/keyring-darwin-arm64',
+    );
+    const hasWindowsPlatform = targets.some(
+      (t) => t === 'cli/node_modules/@napi-rs/keyring-win32-x64-msvc',
+    );
     expect(
-      hasPlatform,
+      hasDarwinPlatform,
       "Ship '@napi-rs/keyring-darwin-arm64' into cli/node_modules — the wrapper " +
+        'requires its platform binary sibling at runtime.',
+    ).toBe(true);
+    expect(
+      hasWindowsPlatform,
+      "Ship '@napi-rs/keyring-win32-x64-msvc' into cli/node_modules — the wrapper " +
         'requires its platform binary sibling at runtime.',
     ).toBe(true);
   });

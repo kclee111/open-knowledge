@@ -78,17 +78,13 @@ extraResources:
   # NEVER reaches `app.asar.unpacked/node_modules/`, where the app's copy lives.
   # Without a copy on the CLI's path, `import('@napi-rs/keyring')` in
   # `createTokenStore` throws ERR_MODULE_NOT_FOUND and auth silently downgrades
-  # to the plaintext `~/.ok/auth.yml` file backend. Ship the wrapper + the arm64
-  # platform binary into `cli/node_modules/` so the CLI resolves the keychain.
-  # Sourced from the Bun-hoisted workspace root (`../../node_modules`). arm64
-  # only: matches the arm64-only DMG (`mac.target`) and avoids the
-  # @electron/universal lipo-merge collision documented under `mac:`.
+  # to the plaintext `~/.ok/auth.yml` file backend. Ship the wrapper here and
+  # platform-specific native binaries under each platform config below so the
+  # bundled CLI resolves the keychain on every packaged host.
+  # Sourced from the Bun-hoisted workspace root (`../../node_modules`).
   # Coverage: tests/unit/electron-builder-cli-native-deps.test.ts.
   - from: "../../node_modules/@napi-rs/keyring"
     to: "cli/node_modules/@napi-rs/keyring"
-    filter: ["**/*"]
-  - from: "../../node_modules/@napi-rs/keyring-darwin-arm64"
-    to: "cli/node_modules/@napi-rs/keyring-darwin-arm64"
     filter: ["**/*"]
 
 asarUnpack:
@@ -233,6 +229,21 @@ mac:
   extraFiles:
     - from: build/helper-bundle/Info.plist
       to: Frameworks/Open Knowledge Server.app/Contents/Info.plist
+  extraResources:
+    - from: "../../node_modules/@napi-rs/keyring-darwin-arm64"
+      to: "cli/node_modules/@napi-rs/keyring-darwin-arm64"
+      filter: ["**/*"]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+  extraResources:
+    - from: "../../node_modules/@napi-rs/keyring-win32-x64-msvc"
+      to: "cli/node_modules/@napi-rs/keyring-win32-x64-msvc"
+      filter: ["**/*"]
 
 dmg:
   # `dmg.sign: true` is already the electron-builder default — kept explicit to
