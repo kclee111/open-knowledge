@@ -4,6 +4,10 @@ export function shellSingleQuote(s: string): string {
   return `'${s.replace(/'/g, "'\\''")}'`;
 }
 
+export function powershellSingleQuote(s: string): string {
+  return `'${s.replace(/'/g, "''")}'`;
+}
+
 export type TerminalCli = 'claude' | 'codex' | 'cursor';
 
 export interface TerminalCliInfo {
@@ -45,8 +49,13 @@ export const TERMINAL_CLI_IDS = [
   'cursor',
 ] as const satisfies readonly TerminalCli[];
 
-export function buildCliLaunchCommand(cli: TerminalCli, prompt: string): string {
-  return `${TERMINAL_CLIS[cli].bin} ${shellSingleQuote(prompt)}\r`;
+export function buildCliLaunchCommand(
+  cli: TerminalCli,
+  prompt: string,
+  options?: { readonly platform?: 'darwin' | 'win32' | 'linux' },
+): string {
+  const quote = options?.platform === 'win32' ? powershellSingleQuote : shellSingleQuote;
+  return `${TERMINAL_CLIS[cli].bin} ${quote(prompt)}\r`;
 }
 
 export function buildClaudeLaunchCommand(prompt: string): string {

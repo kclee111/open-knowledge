@@ -67,6 +67,14 @@ describe('buildCliLaunchCommand', () => {
     expect(buildCliLaunchCommand('cursor', 'hi')).toBe("cursor-agent 'hi'\r");
   });
 
+  it('uses PowerShell-compatible single quote escaping on Windows', () => {
+    const prompt = "You're running in the terminal of the Open Knowledge desktop app. Then stop.";
+
+    expect(buildCliLaunchCommand('codex', prompt, { platform: 'win32' })).toBe(
+      "codex 'You''re running in the terminal of the Open Knowledge desktop app. Then stop.'\r",
+    );
+  });
+
   it('escapes injection payloads identically for every CLI', () => {
     for (const cli of TERMINAL_CLI_IDS) {
       const cmd = buildCliLaunchCommand(cli, "'; rm -rf / #");

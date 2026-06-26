@@ -11,7 +11,10 @@ import type {
 class MockFitAddon {
   fit = mock(() => {});
 }
-class MockWebglAddon {}
+class MockWebglAddon {
+  onContextLoss = mock(() => {});
+  dispose = mock(() => {});
+}
 class MockWebLinksAddon {}
 class MockUnicode11Addon {}
 
@@ -217,6 +220,23 @@ describe('TerminalPanel "Open in terminal" launch', () => {
     expect(launchWrites(terminal.input, 'codex')[0]).toBe("codex 'hi'\r");
   });
 
+  test('codex launch uses PowerShell-safe quoting on Windows', async () => {
+    const { bridge, terminal, pushData } = makeBridge(WIRED, ON_PATH);
+    const prompt = "You're running in the terminal of the Open Knowledge desktop app. Then stop.";
+    Object.assign(bridge, { platform: 'win32' });
+
+    render(<TerminalPanel bridge={bridge} launch={{ prompt, cli: 'codex', nonce: 1 }} />);
+
+    await waitFor(() => expect(terminal.onData).toHaveBeenCalledTimes(1));
+    act(() => pushData({ ptyId: 'pty-1', data: 'PS> ' }));
+    await waitFor(() => expect(terminal.cliPreflight).toHaveBeenCalledTimes(1));
+
+    await waitFor(() => expect(launchWrites(terminal.input, 'codex').length).toBe(1));
+    expect(launchWrites(terminal.input, 'codex')[0]).toBe(
+      "codex 'You''re running in the terminal of the Open Knowledge desktop app. Then stop.'\r",
+    );
+  });
+
   test('cursor launch writes the cursor-agent command (the agent CLI, not the editor)', async () => {
     const { bridge, terminal, pushData } = makeBridge(WIRED, ON_PATH);
     render(<TerminalPanel bridge={bridge} launch={{ prompt: 'hi', cli: 'cursor', nonce: 1 }} />);
@@ -252,15 +272,23 @@ describe('TerminalPanel "Open in terminal" launch', () => {
 
   test('cliPreflight IPC rejection fail-opens: the launch is still written (the .catch path)', async () => {
     const { bridge, terminal, pushData } = makeBridge(WIRED);
+    const originalWarn = console.warn;
+    const warn = mock(() => {});
+    console.warn = warn;
     terminal.cliPreflight = mock(async () => {
       throw new Error('ipc channel closed');
     });
-    render(<TerminalPanel bridge={bridge} launch={{ prompt: 'hi', cli: 'codex', nonce: 1 }} />);
+    try {
+      render(<TerminalPanel bridge={bridge} launch={{ prompt: 'hi', cli: 'codex', nonce: 1 }} />);
 
-    await waitFor(() => expect(terminal.onData).toHaveBeenCalledTimes(1));
-    act(() => pushData({ ptyId: 'pty-1', data: '$ ' }));
-    await waitFor(() => expect(terminal.cliPreflight).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(launchWrites(terminal.input, 'codex').length).toBe(1));
-    expect(launchWrites(terminal.input, 'codex')[0]).toBe("codex 'hi'\r");
+      await waitFor(() => expect(terminal.onData).toHaveBeenCalledTimes(1));
+      act(() => pushData({ ptyId: 'pty-1', data: '$ ' }));
+      await waitFor(() => expect(terminal.cliPreflight).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(launchWrites(terminal.input, 'codex').length).toBe(1));
+      expect(launchWrites(terminal.input, 'codex')[0]).toBe("codex 'hi'\r");
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      console.warn = originalWarn;
+    }
   });
 });

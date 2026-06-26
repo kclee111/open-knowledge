@@ -1,4 +1,5 @@
-const DARWIN_FALLBACK_SHELL = '/bin/zsh';
+const POSIX_FALLBACK_SHELL = '/bin/zsh';
+const WINDOWS_FALLBACK_SHELL = 'pwsh.exe';
 
 const STRIPPED_ENV_MARKERS = ['OK_ELECTRON_PROTOCOL_HOST', 'OK_LOCK_KIND'] as const;
 
@@ -127,9 +128,24 @@ export interface PtyHostHandle {
 }
 
 export function resolveShell(env: Record<string, string | undefined>, override?: string): string {
+  return resolveShellForPlatform(env, process.platform, override);
+}
+
+export function resolveShellForPlatform(
+  env: Record<string, string | undefined>,
+  platform: NodeJS.Platform,
+  override?: string,
+): string {
   if (override && override.length > 0) return override;
+  if (platform === 'win32') {
+    return WINDOWS_FALLBACK_SHELL;
+  }
   const shell = env.SHELL;
-  return typeof shell === 'string' && shell.length > 0 ? shell : DARWIN_FALLBACK_SHELL;
+  return typeof shell === 'string' && shell.length > 0 ? shell : POSIX_FALLBACK_SHELL;
+}
+
+export function shellArgsForPlatform(platform: NodeJS.Platform): string[] {
+  return platform === 'win32' ? [] : ['-l', '-i'];
 }
 
 export function buildShellEnv(
@@ -175,7 +191,7 @@ export function setupPtyHost(deps: SetupPtyHostDeps): PtyHostHandle {
     const shellEnv = buildShellEnv(env);
     let pty: PtyProcessLike;
     try {
-      pty = deps.spawn(shell, ['-l', '-i'], {
+      pty = deps.spawn(shell, shellArgsForPlatform(process.platform), {
         name: 'xterm-256color',
         cols: message.cols,
         rows: message.rows,

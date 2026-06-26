@@ -272,7 +272,10 @@ function TerminalSession({
       lastLaunchedNonceRef.current = launch.nonce;
       setMissingCli(null);
       if (readiness?.claude === 'not-found') return; // banner handles remediation
-      bridge.terminal.input(ptyId, buildCliLaunchCommand('claude', launch.prompt));
+      bridge.terminal.input(
+        ptyId,
+        buildCliLaunchCommand('claude', launch.prompt, { platform: bridge.platform }),
+      );
       return;
     }
 
@@ -282,7 +285,11 @@ function TerminalSession({
     let cancelled = false;
     const writeLaunch = () => {
       const livePtyId = ptyIdRef.current;
-      if (livePtyId !== null) bridge.terminal.input(livePtyId, buildCliLaunchCommand(cli, prompt));
+      if (livePtyId !== null)
+        bridge.terminal.input(
+          livePtyId,
+          buildCliLaunchCommand(cli, prompt, { platform: bridge.platform }),
+        );
     };
     void bridge.terminal
       .cliPreflight(cli)
